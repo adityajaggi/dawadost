@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How DawaDost works</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700&family=Kalam:wght@400;700&family=Mukta:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="top"><div class="wrap">
+  <a class="logo" href="index.html"><svg viewBox="0 0 40 40" aria-hidden="true"><g transform="rotate(-35 20 20)"><rect x="5" y="13" width="30" height="14" rx="7" fill="#f4a62a"/><path d="M20 13h8a7 7 0 0 1 0 14h-8z" fill="#f6e9da"/></g></svg>DawaDost</a>
+  <button class="menu" aria-expanded="false" aria-controls="nav" aria-label="Open menu"><span></span><span></span><span></span></button>
+  <nav id="nav">
+    <a href="index.html">Home</a>
+    <a href="how-it-works.html" aria-current="page">How it works</a>
+    <a href="about.html">Why &amp; who</a>
+  </nav>
+</div></header>
+
+<section class="dark intro"><div class="wrap">
+  <h1>Four steps. No app for your parents to learn.</h1>
+  <p class="lede">You do the setup once on your phone's browser. After that, reminders arrive where your parents already are: WhatsApp, or a plain phone call.</p>
+</div></section>
+
+<div class="wrap">
+
+  <div class="step">
+    <div>
+      <span class="n">step one</span>
+      <h2>Snap a photo</h2>
+      <p>Photograph the medicine strip or the doctor's slip. We read it with OCR, then show you what we found so you can fix anything before it's saved.</p>
+      <ul><li>Works with printed strips and handwritten slips</li><li>You confirm every medicine and timing</li><li>Nothing is scheduled until you say so</li></ul>
+    </div>
+    <div class="vis"><div class="card">
+      <p class="ct">We found 3 medicines. Look right?</p>
+      <div class="row"><span><b>Telma 40</b><br><small>Telmisartan 40mg</small></span><span>1 · night</span></div>
+      <div class="row"><span><b>Glycomet 500</b><br><small>Metformin 500mg</small></span><span>1 · after meals</span></div>
+      <div class="row"><span><b>Ecosprin 75</b><br><small>Aspirin 75mg</small></span><span>1 · after lunch</span></div>
+      <p class="acts-sm"><span class="pill">Confirm</span><span class="pill warn">Edit</span></p>
+    </div></div>
+  </div>
+
+  <div class="step">
+    <div>
+      <span class="n">step two</span>
+      <h2>Get a daily plan</h2>
+      <p>DawaDost turns the prescription into a plain-language schedule. Not "BD PC" — but "after breakfast" and "after dinner".</p>
+      <ul><li>Clear steps, like "1 tablet after dinner with water"</li><li>One plan per parent, shared with the family</li></ul>
+    </div>
+    <div class="vis"><div class="card">
+      <p class="ct">Papa · today</p>
+      <div class="row"><span>8:30 am · after breakfast</span><span class="pill">Taken</span></div>
+      <div class="row"><span>1:30 pm · after lunch</span><span class="pill">Taken</span></div>
+      <div class="row"><span>8:30 pm · after dinner</span><span class="pill warn">Due</span></div>
+    </div></div>
+  </div>
+
+  <div class="step">
+    <div>
+      <span class="n">step three</span>
+      <h2>Get reminded</h2>
+      <p>A WhatsApp message or a phone call arrives right on time. Your parent taps "Taken", and you see it on your side.</p>
+      <ul><li>WhatsApp or voice call, whichever they prefer</li><li>A second nudge if a dose isn't marked</li><li>Refill countdown: "3 days left", with time to order</li></ul>
+    </div>
+    <div class="vis"><div class="card">
+      <p class="ct">Telma 40 · strip running low</p>
+      <div class="meter"><i></i></div>
+      <p class="left"><b>3 days left</b> <small>— 3 of 14 tablets</small></p>
+      <div class="row"><span>Order checklist</span><span class="pill">1 tap</span></div>
+    </div></div>
+  </div>
+
+  <div class="step">
+    <div>
+      <span class="n">step four</span>
+      <h2>Save money</h2>
+      <p>For each medicine we show the active salt, the brand price and the generic price side by side. Often 50–70% cheaper. You decide, with your doctor or pharmacist.</p>
+    </div>
+    <div class="vis"><div class="card">
+      <p class="ct">Telmisartan 40mg · 15 tablets</p>
+      <div class="row"><span>Branded</span><span class="strike">₹220</span></div>
+      <div class="row"><span>Jan Aushadhi generic</span><span><b>₹66</b> <span class="pill">save ₹154</span></span></div>
+      <p class="fine eg">Example prices for illustration only.</p>
+    </div></div>
+  </div>
+
+</div>
+
+<section class="paper"><div class="wrap">
+  <h2>How it's built</h2>
+  <p class="lede">Ready-made tools, so very little has to be built from scratch. It runs in the phone's web browser — no download needed.</p>
+  <table class="stack">
+    <thead><tr><th>Part of the app</th><th>What we'd use</th></tr></thead>
+    <tbody>
+      <tr><td>Screens</td><td>Next.js or React, as a light mobile web app</td></tr>
+      <tr><td>Reading the photo</td><td>Google Cloud Vision or Tesseract OCR</td></tr>
+      <tr><td>Medicine and price data</td><td>Public generic medicine data (1mg, Jan Aushadhi open data)</td></tr>
+      <tr><td>Reminders</td><td>Twilio or Gupshup, for WhatsApp and calls</td></tr>
+    </tbody>
+  </table>
+</div></section>
+
+<section><div class="wrap">
+  <h2>The build plan</h2>
+  <p class="lede">A suggested plan for a small team. Timings can shift as we learn from families.</p>
+  <div class="plan scroll">
+    <div class="hd"><span></span><span>Month 1</span><span>Month 2</span><span>Month 3</span><span>Month 4</span></div>
+    <div class="ln"><b>Photo-to-schedule</b><i data-from="1" data-to="3"></i></div>
+    <div class="ln"><b>WhatsApp &amp; call reminders</b><i data-from="2" data-to="3"></i></div>
+    <div class="ln"><b>Generic price finder</b><i data-from="2" data-to="4"></i></div>
+    <div class="ln"><b>Refill countdown</b><i data-from="3" data-to="4"></i></div>
+    <div class="ln"><b>Try it with real families</b><i data-from="4" data-to="5"></i></div>
+  </div>
+</div></section>
+
+<footer><div class="wrap">
+  <span><b>DawaDost</b> · Scan. Schedule. Save.</span>
+  <span>A student project by Group 2 (DigiRox). Not medical advice.</span>
+</div></footer>
+<script src="js/main.js"></script>
+</body>
+</html>
