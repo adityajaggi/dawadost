@@ -4,6 +4,8 @@
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const rupees = n => '₹' + Math.round(n).toLocaleString('en-IN');
+// Text read from a photo is data, never markup.
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 /* Mobile menu */
 const menuBtn = $('.menu');
@@ -100,11 +102,14 @@ if (scanDlg) {
   ];
   const READING = ['Finding medicine names', 'Reading the dosage', 'Matching each salt', 'Checking generic prices'];
 
-  let st, timer;
+  let st, timer, runId = 0;
+  const sampleMeds = () => SAMPLE.map(m => ({ ...m, on: true, slots: [...m.slots] }));
+  // read: 'sample' (demo medicines), 'ok' (read from the photo), 'none' (no names found), 'error' (reader failed)
   const fresh = () => ({
-    step: 0, photo: null, who: 'Papa', via: 'WhatsApp',
-    meds: SAMPLE.map(m => ({ ...m, on: true, slots: [...m.slots] })),
+    step: 0, photo: null, who: 'Papa', via: 'WhatsApp', read: 'sample', text: '',
+    meds: sampleMeds(),
   });
+  const thumb = note => st.photo ? `<div class="sc-thumb"><img src="${st.photo}" alt="The photo you scanned"><span>Your photo<small>${note}</small></span></div>` : '';
   const chosen = () => st.meds.filter(m => m.on && m.slots.length);
 
   const slip = `<svg viewBox="0 0 200 250" class="sc-slip" aria-hidden="true"><rect width="200" height="250" rx="4" fill="#fffdf8"/>
@@ -132,27 +137,41 @@ if (scanDlg) {
       <div class="sc-view sc-dim">${st.photo ? `<img src="${st.photo}" alt="">` : slip}<i class="sc-line"></i></div>
       <div class="meter"><i id="scBar" style="width:0"></i></div>
       <p id="scStatus" class="sc-status">${READING[0]}</p>`,
-    // 2 · confirm medicines
-    () => `
-      <h2 id="scanTitle">We found ${st.meds.length} medicines. Look right?</h2>
-      ${st.photo ? `<div class="sc-thumb"><img src="${st.photo}" alt="The photo you scanned"><span>Your photo<small>Results below are sample medicines. Reading real prescriptions comes in the full app.</small></span></div>` : ''}
+    // 2 · confirm medicines (or: nothing found / reader failed)
+    () => {
+      if (st.read === 'none' || st.read === 'error') return `
+      <h2 id="scanTitle">${st.read === 'none' ? "We couldn't find a medicine name" : "The reader didn't load"}</h2>
+      ${thumb(st.read === 'none' ? 'No known medicine names in this photo.' : 'Your photo is fine; the reading tool failed to download.')}
+      <p>${st.read === 'none'
+        ? 'Printed strips read best. Try a sharp photo in good light, with the medicine names filling more of the frame. Handwriting is often too hard to read.'
+        : 'The reader downloads about 3 MB the first time. Check your internet connection and try again.'}</p>
+      ${st.text.trim() ? `<details class="sc-raw"><summary>See the text we read</summary><pre>${esc(st.text.trim().slice(0, 800))}</pre></details>` : ''}
+      <div class="sc-acts">
+        <label class="btn">Try another photo<input type="file" accept="image/*" capture="environment" class="scFile" hidden></label>
+        <button class="btn ghost" data-sample type="button">Continue with sample medicines</button>
+      </div>`;
+      const n = st.meds.length, real = st.read === 'ok';
+      return `
+      <h2 id="scanTitle">We found ${n} medicine${n === 1 ? '' : 's'}. Look right?</h2>
+      ${thumb(real ? 'Read from your photo. Check each one, since reading can make mistakes.' : 'Showing sample medicines for this demo.')}
       <p>Untick anything that's wrong, and tap the times to fix them.</p>
       <ul class="sc-meds">${st.meds.map((m, i) => `
         <li class="${m.on ? '' : 'off'}">
           <label class="sc-chk"><input type="checkbox" data-med="${i}" ${m.on ? 'checked' : ''}>
-            <span><b>${m.name}</b><small>${m.salt}</small></span></label>
+            <span><b>${esc(m.name)}</b><small>${esc(m.salt)}${m.slots.length ? '' : ' · <em class="sc-need">tap when it\'s taken</em>'}</small></span></label>
           <div class="sc-slots">${Object.entries(SLOTS).map(([k, s]) => `
             <button type="button" class="${m.slots.includes(k) ? 'on' : ''}" data-slot="${i}:${k}" aria-pressed="${m.slots.includes(k)}">${s.label}</button>`).join('')}
           </div></li>`).join('')}
       </ul>
-      <div class="sc-acts"><button class="btn" data-go="3" type="button" ${chosen().length ? '' : 'disabled'}>Confirm &amp; build plan</button></div>`,
+      <div class="sc-acts"><button class="btn" data-go="3" type="button" ${chosen().length ? '' : 'disabled'}>Confirm &amp; build plan</button></div>`;
+    },
     // 3 · daily plan
     () => `
       <h2 id="scanTitle">${st.who}'s daily plan</h2>
       <div class="sc-plan">${Object.entries(SLOTS).map(([k, s]) => {
         const list = chosen().filter(m => m.slots.includes(k));
         return list.length ? `<div><span class="sc-time">${s.time}<small>${s.when}</small></span>
-          <span>${list.map(m => `<b>${m.name}</b> · 1 tablet`).join('<br>')}</span></div>` : '';
+          <span>${list.map(m => `<b>${esc(m.name)}</b> · 1 tablet`).join('<br>')}</span></div>` : '';
       }).join('')}</div>
       <p class="sc-q">Who takes these?</p>
       <div class="sc-pick" data-pick="who">${['Papa', 'Mummy', 'Dadi', 'Nana'].map(w =>
@@ -171,11 +190,14 @@ if (scanDlg) {
       <div class="sc-ok" aria-hidden="true">&#10003;</div>
       <h2 id="scanTitle">Reminders are on for ${st.who}</h2>
       <p>${st.who} gets a ${st.via === 'WhatsApp' ? 'WhatsApp message' : 'phone call'} at each dose time. The first one is at <b>${next.slot.time} ${next.day}</b>. You'll see when each dose is marked taken.</p>
-      <div class="sc-save">
+      <div class="sc-save">${meds.every(m => m.brand) ? `
         <p class="ct">Switch to generics, same salts</p>
         <div class="row"><span>Branded, per month</span><span class="strike">${rupees(brand)}</span></div>
         <div class="row"><span>Generic, per month</span><span><b>${rupees(gen)}</b> <span class="pill">save ${rupees(brand - gen)}</span></span></div>
-        <p class="fine">Sample prices. Check with your doctor or pharmacist before switching.</p>
+        <p class="fine">Sample prices. Check with your doctor or pharmacist before switching.</p>` : `
+        <p class="ct">Ask for the generic</p>
+        ${meds.map(m => `<div class="row"><span>${esc(m.name)}</span><span>${esc(m.salt)}</span></div>`).join('')}
+        <p class="fine">Generic medicines with the same salt typically cost 50–70% less, for example at a Jan Aushadhi store. Check with your doctor or pharmacist before switching.</p>`}
       </div>
       <div class="sc-acts"><button class="btn" id="scDone" type="button">Done</button>
         <button class="btn ghost" data-go="0" data-reset type="button">Scan another</button></div>`;
@@ -195,7 +217,32 @@ if (scanDlg) {
     return { slot: later, day: later.mins >= 17 * 60 ? 'tonight' : 'today' };
   };
 
+  // Photos are really read; the sample prescription keeps the short animation.
   const startReading = () => {
+    clearInterval(timer);
+    if (!st.photo) return fakeReading();
+    const run = ++runId; // results from an older or closed scan are ignored
+    const live = () => run === runId && st.step === 1;
+    const show = (f, msg) => {
+      const bar = $('#scBar');
+      if (!live() || !bar) return;
+      bar.style.width = Math.round(f * 100) + '%';
+      $('#scStatus').textContent = msg;
+    };
+    const done = (read, text = '', meds = []) => {
+      if (!live()) return;
+      Object.assign(st, { read, text });
+      if (read === 'ok') st.meds = meds.map(m => ({ ...m, on: true }));
+      go(2);
+    };
+    if (typeof DawaReader === 'undefined') return done('error');
+    DawaReader.read(st.photo, show).then(
+      ({ text, meds }) => done(meds.length ? 'ok' : 'none', text, meds),
+      err => { console.warn('DawaDost reader:', err); done('error'); },
+    );
+  };
+
+  const fakeReading = () => {
     let pct = 0;
     clearInterval(timer);
     timer = setInterval(() => {
@@ -236,7 +283,7 @@ if (scanDlg) {
     open(); // back to the camera screen with a hint
     $('#scBody').insertAdjacentHTML('afterbegin', '<p class="sc-err">That file isn\'t a photo. Try a JPG or PNG.</p>');
   };
-  const close = () => { clearInterval(timer); scanDlg.close(); };
+  const close = () => { clearInterval(timer); runId++; scanDlg.close(); };
 
   // Hero button: open the phone camera (or the file picker on a laptop) right away.
   const heroFile = $('#heroFile');
@@ -254,6 +301,7 @@ if (scanDlg) {
     if (!t) return;
     if (t.id === 'scDone') return close();
     if (t.dataset.go) { if ('reset' in t.dataset) return open(); return go(+t.dataset.go); }
+    if ('sample' in t.dataset) { Object.assign(st, { read: 'sample', meds: sampleMeds() }); return render(); }
     if (t.dataset.slot) {
       const [i, k] = t.dataset.slot.split(':');
       const s = st.meds[i].slots;

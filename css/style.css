@@ -267,3 +267,11 @@ button.btn{font-family:inherit}
 .sc-thumb span{font-weight:600;font-size:15px}
 .sc-thumb small{display:block;font-weight:400;font-size:13px;color:var(--soft);line-height:1.4}
 .sc-err{background:#fde6c4;color:#8a4b00!important;border-radius:10px;padding:8px 12px;font-weight:600}
+
+/* real reading */
+.sc-need{font-style:normal;color:#8a4b00;font-weight:600}
+:root[data-theme=dark] .sc-need{color:var(--sun)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .sc-need{color:var(--sun)}}
+.sc-raw{margin:4px 0 0;font-size:14px}
+.sc-raw summary{cursor:pointer;color:var(--soft);min-height:32px}
+.sc-raw pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--paper);border-radius:10px;padding:10px;font-size:13px;max-height:160px;overflow:auto}
