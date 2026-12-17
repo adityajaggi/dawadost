@@ -88,9 +88,10 @@ if ('IntersectionObserver' in window) {
 const scanDlg = $('#scan');
 if (scanDlg) {
   const SLOTS = {
-    morning:   { label: 'Morning',   when: 'after breakfast', time: '8:30 am' },
-    afternoon: { label: 'Afternoon', when: 'after lunch',     time: '1:30 pm' },
-    night:     { label: 'Night',     when: 'after dinner',    time: '8:30 pm' },
+    // mins = minutes after midnight, used to find the next dose from the current time
+    morning:   { label: 'Morning',   when: 'after breakfast', time: '8:30 am', mins: 8 * 60 + 30 },
+    afternoon: { label: 'Afternoon', when: 'after lunch',     time: '1:30 pm', mins: 13 * 60 + 30 },
+    night:     { label: 'Night',     when: 'after dinner',    time: '8:30 pm', mins: 20 * 60 + 30 },
   };
   const SAMPLE = [
     { name: 'Telma 40',     salt: 'Telmisartan 40mg', slots: ['night'],            brand: 440, generic: 132 },
@@ -163,14 +164,11 @@ if (scanDlg) {
       const meds = chosen();
       const brand = meds.reduce((a, m) => a + m.brand, 0);
       const gen = meds.reduce((a, m) => a + m.generic, 0);
-      // TODO(human): this always picks the earliest slot of the day (morning first).
-      // Make it pick the NEXT slot from the current time, e.g. at 3 pm show "8:30 pm tonight",
-      // and at 10 pm show "8:30 am tomorrow". Must still return an entry of SLOTS: [key, slot].
-      const first = Object.entries(SLOTS).find(([k]) => meds.some(m => m.slots.includes(k)));
+      const next = nextDose(meds);
       return `
       <div class="sc-ok" aria-hidden="true">&#10003;</div>
       <h2 id="scanTitle">Reminders are on for ${st.who}</h2>
-      <p>${st.who} gets a ${st.via === 'WhatsApp' ? 'WhatsApp message' : 'phone call'} at each dose time. The first one is at <b>${first[1].time}</b>. You'll see when each dose is marked taken.</p>
+      <p>${st.who} gets a ${st.via === 'WhatsApp' ? 'WhatsApp message' : 'phone call'} at each dose time. The first one is at <b>${next.slot.time} ${next.day}</b>. You'll see when each dose is marked taken.</p>
       <div class="sc-save">
         <p class="ct">Switch to generics, same salts</p>
         <div class="row"><span>Branded, per month</span><span class="strike">${rupees(brand)}</span></div>
@@ -181,6 +179,19 @@ if (scanDlg) {
         <button class="btn ghost" data-go="0" data-reset type="button">Scan another</button></div>`;
     },
   ];
+
+  // The next dose time from now, among slots that a chosen medicine uses.
+  // If every dose today has passed, wrap around to the first one tomorrow.
+  const nextDose = (meds, now = new Date()) => {
+    const nowMins = now.getHours() * 60 + now.getMinutes();
+    const used = Object.entries(SLOTS)
+      .filter(([key]) => meds.some(m => m.slots.includes(key)))
+      .map(([, slot]) => slot)
+      .sort((a, b) => a.mins - b.mins);
+    const later = used.find(s => s.mins > nowMins);
+    if (!later) return { slot: used[0], day: 'tomorrow' };
+    return { slot: later, day: later.mins >= 17 * 60 ? 'tonight' : 'today' };
+  };
 
   const startReading = () => {
     let pct = 0;
