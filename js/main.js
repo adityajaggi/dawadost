@@ -122,8 +122,9 @@ if (scanDlg) {
       <div class="sc-view">${st.photo ? `<img src="${st.photo}" alt="Your uploaded photo">` : slip}
         <i class="sc-line"></i><b class="c1"></b><b class="c2"></b><b class="c3"></b><b class="c4"></b></div>
       <div class="sc-acts">
-        <button class="btn" data-go="1" type="button">Take photo</button>
-        <label class="btn ghost">Upload from gallery<input type="file" accept="image/*" id="scFile" hidden></label>
+        <label class="btn">Take photo<input type="file" accept="image/*" capture="environment" class="scFile" hidden></label>
+        <label class="btn ghost">Upload from gallery<input type="file" accept="image/*" class="scFile" hidden></label>
+        <button class="textlink" data-go="1" type="button">Use a sample prescription instead</button>
       </div>`,
     // 1 · reading
     () => `
@@ -134,6 +135,7 @@ if (scanDlg) {
     // 2 · confirm medicines
     () => `
       <h2 id="scanTitle">We found ${st.meds.length} medicines. Look right?</h2>
+      ${st.photo ? `<div class="sc-thumb"><img src="${st.photo}" alt="The photo you scanned"><span>Your photo<small>Results below are sample medicines. Reading real prescriptions comes in the full app.</small></span></div>` : ''}
       <p>Untick anything that's wrong, and tap the times to fix them.</p>
       <ul class="sc-meds">${st.meds.map((m, i) => `
         <li class="${m.on ? '' : 'off'}">
@@ -214,10 +216,33 @@ if (scanDlg) {
   };
   const go = n => { st.step = n; render(); };
 
-  const open = () => { st = fresh(); render(); scanDlg.showModal(); };
+  // Start the flow. With a photo we skip the camera screen and go straight to "Reading…".
+  const open = (photo = null) => {
+    if (st?.photo) URL.revokeObjectURL(st.photo); // free the previous photo's memory
+    st = fresh();
+    st.photo = photo;
+    st.step = photo ? 1 : 0;
+    render();
+    if (!scanDlg.open) scanDlg.showModal();
+  };
+  const usePhoto = input => {
+    const file = input.files[0];
+    input.value = ''; // so picking the same photo again still fires "change"
+    if (!file) return;
+    if (!file.type.startsWith('image/')) return showNotAPhoto();
+    open(URL.createObjectURL(file));
+  };
+  const showNotAPhoto = () => {
+    open(); // back to the camera screen with a hint
+    $('#scBody').insertAdjacentHTML('afterbegin', '<p class="sc-err">That file isn\'t a photo. Try a JPG or PNG.</p>');
+  };
   const close = () => { clearInterval(timer); scanDlg.close(); };
 
-  $('#scanBtn').addEventListener('click', open);
+  // Hero button: open the phone camera (or the file picker on a laptop) right away.
+  const heroFile = $('#heroFile');
+  $('#scanBtn').addEventListener('click', () => heroFile.click());
+  heroFile.addEventListener('change', () => usePhoto(heroFile));
+  $('#sampleBtn').addEventListener('click', () => open());
   $('#scClose').addEventListener('click', close);
   $('#scBack').addEventListener('click', () => go(st.step === 2 ? 0 : st.step - 1));
   scanDlg.addEventListener('close', () => clearInterval(timer));
@@ -228,7 +253,7 @@ if (scanDlg) {
     const t = e.target.closest('button');
     if (!t) return;
     if (t.id === 'scDone') return close();
-    if (t.dataset.go) { if ('reset' in t.dataset) st = fresh(); return go(+t.dataset.go); }
+    if (t.dataset.go) { if ('reset' in t.dataset) return open(); return go(+t.dataset.go); }
     if (t.dataset.slot) {
       const [i, k] = t.dataset.slot.split(':');
       const s = st.meds[i].slots;
@@ -240,10 +265,6 @@ if (scanDlg) {
   });
   $('#scBody').addEventListener('change', e => {
     if (e.target.dataset.med) { st.meds[e.target.dataset.med].on = e.target.checked; render(); }
-    if (e.target.id === 'scFile' && e.target.files[0]) {
-      st.photo = URL.createObjectURL(e.target.files[0]);
-      render();
-      setTimeout(() => go(1), 700);
-    }
+    if (e.target.classList.contains('scFile')) usePhoto(e.target);
   });
 }

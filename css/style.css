@@ -256,3 +256,14 @@ button.btn{font-family:inherit}
 .sc-save{background:var(--paper);border-radius:16px;padding:14px 16px;margin-top:6px}
 .sc-save .fine{font-size:13px;margin:8px 0 0}
 @media(prefers-reduced-motion:reduce){.sc-line,#scan[open],.sc-ok{animation:none}}
+
+/* real-photo scan */
+.textlink{background:none;border:0;padding:10px 0;font:inherit;font-size:16px;color:inherit;opacity:.85;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px}
+.textlink:hover{opacity:1}
+.hero .textlink{margin-top:6px;color:#e9d6c2}
+.sc-acts .textlink{justify-self:center;color:var(--soft)}
+.sc-thumb{display:flex;gap:12px;align-items:center;background:var(--paper);border-radius:14px;padding:10px;margin:4px 0 10px}
+.sc-thumb img{width:64px;height:64px;object-fit:cover;border-radius:10px;flex:none}
+.sc-thumb span{font-weight:600;font-size:15px}
+.sc-thumb small{display:block;font-weight:400;font-size:13px;color:var(--soft);line-height:1.4}
+.sc-err{background:#fde6c4;color:#8a4b00!important;border-radius:10px;padding:8px 12px;font-weight:600}
